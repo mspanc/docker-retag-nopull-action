@@ -1,0 +1,39 @@
+name: "Tag Docker Image (no pull)"
+description: "Creates a new tag for an existing image using docker buildx imagetools (does not pull layers)."
+
+inputs:
+  source:
+    description: "Source image reference including tag (e.g. image:old)"
+    required: true
+  target:
+    description: "Target image reference including tag (e.g. image:new)"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Inspect source image
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+      run: |
+        echo "Inspecting source image: $SOURCE"
+        docker buildx imagetools inspect "$SOURCE" > /dev/null
+
+    - name: Add a tag to the image
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source }}
+        TARGET: ${{ inputs.target }}
+      run: |
+        echo "Creating remote tag:"
+        echo "  FROM: $SOURCE"
+        echo "  TO:   $TARGET"
+
+        docker buildx imagetools create --tag "$TARGET" "$SOURCE"
+
+        echo "✔ Successfully retagged image:"
+        echo "  $TARGET"
